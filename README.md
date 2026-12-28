@@ -7,7 +7,7 @@
 前往 [Releases](https://github.com/JINZHAO-H/CHD-CHUview/releases) 下载：
 
 - Android：`CHDview-v1.2.0.apk`，支持 Android 6.0 及以上系统。
-- Windows：`CHDview-Windows-x64-便携版.zip`，完整解压后运行 `CHDview.exe`。支持 Windows 10/11 64 位，需要 Microsoft Edge WebView2 运行时。
+- Windows：`CHDview-Windows-x64-portable.zip`，完整解压后运行 `CHDview.exe`。支持 Windows 10/11 64 位，需要 Microsoft Edge WebView2 运行时。
 
 观看需要能够访问学校直播服务器的校园网络或合适的 VPN。选择教室后可切换机位；摄像头是否在线取决于直播源。
 
