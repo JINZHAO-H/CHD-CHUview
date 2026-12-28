@@ -1,0 +1,27 @@
+CHDview v1.0.1
+发布者：Neo
+
+更新内容
+- 应用名称统一为 CHDview。
+- 采用淡蓝色背景、白色卡片和深蓝色文字的界面。
+- 使用官方 Material 组件，统一按钮与弹窗圆角。
+- 播放器加入圆角容器，控制区可滚动以适应较小屏幕。
+- 教室选择改为底部面板，支持搜索框、清空输入、楼栋/楼层单选菜单。
+- 优化当前教室、选中机位和收藏状态的视觉反馈。
+- 统一关于、下载及更新提示弹窗的风格。
+- 保留绿色桌面图标、教室配置、收藏记录和应用内更新。
+
+升级信息
+versionName：1.0.1
+versionCode：4
+包名：cn.classroom.live
+签名：沿用原安装包签名，可覆盖安装 1.0.0。
+
+设计参考
+https://m3.material.io/components/buttons/overview
+https://github.com/material-components/material-components-android
+使用 Material Components Android 1.12.0 的按钮、卡片、文本输入框和底部面板。
+
+发布顺序
+先创建 v1.0.1 发行版并上传 CHDview-v1.0.1.apk，再更新仓库根目录 update.json。
+本次仅生成本地交付文件，没有自动修改线上发行版或公开源码。

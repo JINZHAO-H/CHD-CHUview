@@ -1,0 +1,21 @@
+采用 Android 原生界面 + Jetpack Media3（ExoPlayer）播放器。
+
+GitHub 参考：
+https://github.com/androidx/media/tree/1.5.1/demos/main
+https://github.com/androidx/media/blob/1.5.1/demos/main/src/main/java/androidx/media3/demo/main/PlayerActivity.java
+播放器初始化、PlayerView 绑定、音频焦点与生命周期释放参考官方示例。
+直接通过 Gradle 使用官方 Media3 1.5.1 库，不自行实现音视频解码器。
+
+同时查阅：
+https://github.com/android/architecture-samples
+采用界面与数据分离的思路；本小应用无需引入其 TODO 业务、Room 或 Hilt。
+
+工程分层：
+MainActivity.java：教室筛选、机位选择、横竖屏和界面状态。
+RoomRepository.java：加载原始教室目录、生成直播地址。
+StreamPlayer.java：播放同一条流中的视频和声音、音频焦点、连接与释放。
+
+库许可证：AndroidX Media3 采用 Apache License 2.0。
+https://github.com/androidx/media/blob/1.5.1/LICENSE
+其他 AndroidX 依赖由其各自的 Maven 元数据声明许可证。
+以上是参考与组件复用，未把官方示例整个复制后冒充自研播放器。

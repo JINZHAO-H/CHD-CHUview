@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>CHDview · 电脑版</title>
+<style>
+ *{box-sizing:border-box}
+ body{margin:0;font-family:"Microsoft YaHei",system-ui,sans-serif;background:#0f1116;color:#e8ecf1}
+ header{display:flex;gap:10px;align-items:center;padding:10px 16px;background:#171a21;border-bottom:1px solid #262b36;flex-wrap:wrap;position:sticky;top:0;z-index:9}
+ h1{font-size:15px;margin:0 10px 0 0;font-weight:600;color:#9fb2c8}
+ select,input,button{background:#0f1116;color:#e8ecf1;border:1px solid #2c3442;border-radius:6px;padding:6px 8px;font-size:13px}
+ button{cursor:pointer}button:hover{background:#1c2230}
+ #rooms{min-width:200px}
+ #grid{display:grid;gap:12px;padding:14px;grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+ #grid.c1{grid-template-columns:1fr}
+ #grid.c2{grid-template-columns:repeat(2,1fr)}
+ #grid.c3{grid-template-columns:repeat(3,1fr)}
+ .card{background:#151922;border:1px solid #232a36;border-radius:10px;overflow:hidden}
+ .bar{display:flex;gap:8px;align-items:center;padding:7px 10px;font-size:13px}
+ .name{font-weight:600;color:#cfdcea}
+ .meta{color:#7d8b9e;font-size:12px;margin-left:auto}
+ .btn{padding:3px 8px;font-size:12px}
+ video{display:block;width:100%;background:#000;aspect-ratio:16/9;object-fit:contain;cursor:zoom-in}
+ .foot{color:#5d6b7d;font-size:11px;padding:0 10px 8px}
+ /* 页面内单画面浮层：直接搬动同一个 <video>，不新开连接 */
+ #solo{position:fixed;inset:0;background:#05070a;z-index:99;display:none;flex-direction:column}
+ #solo.on{display:flex}
+ #solo .sbar{display:flex;gap:8px;align-items:center;padding:8px 14px;background:#12161d;border-bottom:1px solid #232a36;font-size:13px}
+ #solo .wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000}
+ #solo .wrap video{width:100%;height:100%;object-fit:contain;aspect-ratio:auto;cursor:default}
+ #solo.fill .wrap video{object-fit:fill}
+ #solo.zoom .wrap video{object-fit:cover}
+
+ :root{color-scheme:dark}body{--canvas:#0f1116;--panel:#171a21;--ink:#e8ecf1;--line:#343e50;background:var(--canvas);color:var(--ink)}
+ body.light{color-scheme:light;--canvas:#f4f6fa;--panel:#fff;--ink:#1c293c;--line:#c9d2df}
+ header,.card{background:var(--panel);border-color:var(--line)}
+ input,select,button{background:var(--canvas);color:var(--ink);border-color:var(--line);min-height:34px}
+ button:hover{background:var(--panel);border-color:#759bd0}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #69a5ff;outline-offset:2px}
+ h1,.name{color:var(--ink)}h1 small{font-size:11px;font-weight:400}.meta,.foot{color:#8493a9}.light .meta,.light .foot{color:#52647c}
+ #notice{margin:12px 16px;color:var(--ink);font-size:13px}#grid{grid-template-columns:minmax(0,1fr);max-width:1440px;margin:auto}.bar{flex-wrap:wrap}
+ #solo .sbar{flex-wrap:wrap;color:#e8ecf1}#soloWrap{touch-action:none}#soloWrap video{transform-origin:center;user-select:none}
+ @media(max-width:700px){#grid.c2,#grid.c3{grid-template-columns:1fr}header{position:static}#rooms{min-width:150px}#solo .btn{min-height:36px}}
+ </style></head><body>
+<header>
+  <h1>CHDview <small>电脑版</small></h1>
+  <input id="q" placeholder="搜索教室，如 2102" size="16">
+  <select id="building" aria-label="楼栋"><option value="">全部楼栋</option></select>
+  <select id="floor" aria-label="楼层"><option value="">全部楼层</option></select>
+  <select id="scope" aria-label="教室范围"><option value="all">全部教室</option><option value="favorites">我的收藏</option><option value="recent">最近观看</option></select>
+  <select id="rooms" aria-label="教室"></select>
+  <button id="favorite">☆ 收藏当前</button>
+  <select id="camera" aria-label="机位"></select>
+<select id="quality" aria-label="画质"><option value="smooth">流畅 · 540p</option><option value="standard">标准 · 720p</option></select><button id="reload">重新连接</button>
+  <select id="theme" aria-label="外观"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
+  <button id="diagnostics">诊断信息</button>
+  <span id="tip" class="meta"></span>
+</header>
+<p id="notice" role="status" aria-live="polite"></p><div id="grid"></div>
+<div id="solo">
+  <div class="sbar">
+    <span id="soloName" style="font-weight:600;color:#cfdcea">—</span>
+    <button class="btn" onclick="soloSound()">🔇 开声音</button>
+    <button class="btn" onclick="soloFit('contain')">适应</button>
+    <button class="btn" onclick="soloFit('fill')">铺满</button>
+    <button class="btn" onclick="soloFit('cover')">裁切放大</button>
+    <button class="btn" onclick="soloSnap()">存图</button>
+    <button class="btn" onclick="zoomBy(-.25)">− 缩小</button><span id="zoomLabel">100%</span>
+    <button class="btn" onclick="zoomBy(.25)">＋ 放大</button>
+    <button class="btn" onclick="resetZoom()">复位</button>
+    <button class="btn" onclick="nativeFullscreen()">全屏</button>
+    <button class="btn" onclick="soloClose()" style="margin-left:auto">✕ 关闭 (Esc)</button>
+  </div>
+  <div class="wrap" id="soloWrap"></div>
+</div>
+<script>
+let ROOMS=[], CUR=null, TIMER=null, SOLO=null;
+const SID=Math.random().toString(36).slice(2,10);
+const $=id=>document.getElementById(id);
+function read(key,fallback){try{return JSON.parse(localStorage.getItem('chdview.'+key))??fallback;}catch{return fallback;}}
+function save(key,value){try{localStorage.setItem('chdview.'+key,JSON.stringify(value));}catch{}}
+let favorites=read('favorites',[]),recent=read('recent',[]),version=0,activeCams=[];
+if(!Array.isArray(favorites))favorites=[];if(!Array.isArray(recent))recent=[];
+function notice(t){$('notice').textContent=t;}
+function floorOf(t){return (t.match(/[0-9]/)||['其他'])[0];}
+function favoriteLabel(){$('favorite').textContent=(favorites.includes(CUR)?'★ 已收藏':'☆ 收藏当前');$('favorite').disabled=!CUR;}
+async function json(url){const r=await fetch(url);if(!r.ok)throw Error('服务响应 '+r.status);return r.json();}
+async function loadRooms(){
+ const r=await json('/api/rooms');ROOMS=r.rooms;
+ for(const [id,values,label] of [['building',[...new Set(ROOMS.map(r=>r.text.slice(0,2)))].sort(),'全部楼栋'],['floor',[...new Set(ROOMS.map(r=>floorOf(r.text)))].sort(),'全部楼层']]){
+ const old=$(id).value;$(id).replaceChildren(new Option(label,''),...values.map(v=>new Option(v.toUpperCase(),v)));$(id).value=values.includes(old)?old:'';}
+ renderRooms();
+}
+function renderRooms(){
+ const q=$('q').value.trim().toLowerCase(),scope=$('scope').value;
+ let list=ROOMS.filter(x=>(!q||x.text.toLowerCase().includes(q))&&(!$('building').value||x.text.startsWith($('building').value))&&(!$('floor').value||floorOf(x.text)===$('floor').value)&&(scope==='all'||(scope==='favorites'?favorites:recent).includes(x.text)));
+ if(scope==='recent')list.sort((a,b)=>recent.indexOf(a.text)-recent.indexOf(b.text));
+ $('rooms').replaceChildren(...list.map(x=>new Option((favorites.includes(x.text)?'★ ':'')+x.text.toUpperCase()+'（'+x.cams.length+'路）',x.text)));
+ if(CUR&&list.some(x=>x.text===CUR))$('rooms').value=CUR;
+ $('rooms').disabled=!list.length;
+ notice(list.length+' / '+ROOMS.length+' 间教室'+(!list.length?' · 没有匹配结果，请调整筛选':' · 选择教室开始观看'));
+}
+function disposeVideos(){soloClose();document.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load();});$('grid').replaceChildren();$('grid').dataset.key='';}
+// Serialize selection requests so a slower previous click cannot overwrite the latest room.
+let selectionQueue=Promise.resolve();
+async function selectRoom(t){
+ if(!t)return;const ticket=++version;CUR=t;save('lastRoom',t);favoriteLabel();
+ disposeVideos();activeCams=[];if(TIMER)clearInterval(TIMER);TIMER=null;
+ $('tip').textContent='正在连接 '+t+' …';
+ const room=ROOMS.find(r=>r.text===t);
+ $('camera').replaceChildren(...(room?.cams||[]).map((c,i)=>new Option('机位 '+(i+1)+' · '+c,c)));
+ const remembered=read('camera.'+t,'');if(room?.cams.includes(remembered))$('camera').value=remembered;
+ try{
+ selectionQueue=selectionQueue.catch(()=>{}).then(async()=>{await json('/api/keep?s='+SID+'&cams=');return json('/api/select?s='+SID+'&text='+encodeURIComponent(t));});
+ await selectionQueue;if(ticket!==version)return;
+ recent=[t,...recent.filter(r=>r!==t)].slice(0,20);save('recent',recent);
+ await poll();if(ticket!==version)return;TIMER=setInterval(()=>poll().catch(e=>notice('连接异常：'+e.message+'，请重新连接')),1500);
+ }catch(e){if(ticket===version)notice('连接失败：'+e.message+'。请检查本地服务后重新连接。');}
+}
+function card(c,i){
+  return `<div class="card" id="c${i}">
+    <div class="bar">
+      <span class="name">${c.text} / ${c.name}</span>
+      <span class="meta">—</span>
+      <button class="btn" id="ab${i}" onclick="toggleSound(${i})">🔇 开声音</button>
+      <button class="btn" onclick="soloOpen(${i})">放大</button>
+      <button class="btn" onclick="snapPic(${i})">存图</button><button class="btn" onclick="reconnect(${i})">重连</button>
+    </div>
+    <video id="v${i}" src="/av/${encodeURIComponent(c.text)}/${encodeURIComponent(c.name)}?s=${SID}&quality=${$('quality').value}" autoplay muted playsinline preload="auto" ondblclick="soloOpen(${i})"></video>
+    <div class="foot">${c.text} / ${c.name} · 双击画面放大</div>
+  </div>`;
+}
+function toggleSound(i){
+  const v=document.getElementById('v'+i), b=document.getElementById('ab'+i);
+  if(!v) return;
+  v.muted=!v.muted;
+  if(!v.muted){ v.play().catch(()=>{}); if(b){b.textContent='🔊 静音'; b.style.color='#5fd6a8';} }
+  else if(b){ b.textContent='🔇 开声音'; b.style.color=''; }
+}
+function soloOpen(i){
+  const v=document.getElementById('v'+i), cardEl=document.getElementById('c'+i);
+  if(!v||!cardEl) return;
+  soloClose(); SOLO={i:i, video:v, card:cardEl}; resetZoom();
+  document.getElementById('soloWrap').appendChild(v);   // 搬动同一个元素：流不断，不新开连接
+  document.getElementById('soloName').textContent=cardEl.querySelector('.name').textContent;
+  document.getElementById('solo').classList.add('on');
+  soloFit('contain');
+  document.getElementById('solo').querySelector('.btn').textContent = v.muted?'🔇 开声音':'🔊 静音';
+}
+function soloFit(mode){
+  const s=document.getElementById('solo');
+  s.classList.remove('fill','zoom');
+  if(mode==='fill') s.classList.add('fill');
+  if(mode==='cover') s.classList.add('zoom');
+}
+function soloSound(){
+  if(!SOLO) return;
+  const v=SOLO.video; v.muted=!v.muted;
+  if(!v.muted) v.play().catch(()=>{});
+  document.getElementById('solo').querySelector('.btn').textContent = v.muted?'🔇 开声音':'🔊 静音';
+  const b=document.getElementById('ab'+SOLO.i);
+  if(b){ b.textContent=v.muted?'🔇 开声音':'🔊 静音'; b.style.color=v.muted?'':'#5fd6a8'; }
+}
+function soloSnap(){ if(SOLO) snapPic(SOLO.i); }
+function soloClose(){
+  if(!SOLO) return;
+  resetZoom(); const {i, video, card}=SOLO;
+  const foot=card.querySelector('.foot');
+  card.insertBefore(video, foot);                        // 放回原来的卡片，继续播放
+  document.getElementById('solo').classList.remove('on');
+  SOLO=null;
+}
+function snapPic(i){
+  const v=document.getElementById('v'+i);
+  if(!v||!v.videoWidth){notice('画面尚未就绪，暂时无法截图');return;}
+  const c=document.createElement('canvas');
+  c.width=v.videoWidth; c.height=v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  const a=document.createElement('a');
+  a.href=c.toDataURL('image/jpeg',0.92);
+  a.download=(CUR||'room')+'_'+i+'_'+Date.now()+'.jpg';
+  a.click();
+}
+let pollQueue=Promise.resolve();
+function poll(){pollQueue=pollQueue.catch(()=>{}).then(renderPlayback);return pollQueue;}
+async function renderPlayback(){
+  if(!CUR) return;
+  const requested=CUR, requestedVersion=version;
+  const s=await fetch('/api/state?s='+SID).then(x=>x.json()).catch(()=>null);
+  if(!s||!s.cams||CUR!==requested||version!==requestedVersion||s.text!==CUR) return;
+  s.cams=s.cams.filter(c=>c.name===$('camera').value).slice(0,1);activeCams=s.cams;
+  const grid=document.getElementById('grid');
+  const key=s.cams.map(c=>c.text+'/'+c.name).join(',')+'@'+$('quality').value;
+  if(grid.dataset.key!==key){ await json('/api/keep?s='+SID+'&cams='); if(version!==requestedVersion)return; disposeVideos(); grid.dataset.key=key; document.getElementById('solo').classList.remove('on'); SOLO=null; grid.innerHTML=s.cams.map((c,i)=>card(c,i)).join(''); }
+  s.cams.forEach((c,i)=>{
+    const el=document.getElementById('c'+i); if(!el) return;
+    const v=document.getElementById('v'+i);
+    const res=v&&v.videoWidth?v.videoWidth+'x'+v.videoHeight:'—';
+    const st=watchVideo(v)?'播放中 · '+frameRate(v):'连接中 / 缓冲（可选择流畅档）';
+    el.querySelector('.meta').textContent=res+' · '+st;
+  });
+  const live=s.cams.map(c=>c.text+'/'+c.name).join(',');
+  fetch('/api/keep?s='+SID+'&cams='+encodeURIComponent(live)).catch(()=>{});
+  document.getElementById('tip').textContent=CUR+' · 单机位播放 · 可在上方切换机位';
+}
+function watchVideo(v){
+  if(!v) return false;
+  const now=Date.now();
+  if(!v._watch){v._watch={time:v.currentTime,changed:now,retry:0};}
+  const w=v._watch;
+  if(v.currentTime>w.time+0.02){w.time=v.currentTime;w.changed=now;w.retry=0;return !v.paused;}
+  if(!document.hidden && ((v.error||v.ended)&&now-w.changed>5000||now-w.changed>20000)){
+    w.changed=now;w.time=0;w.retry++;
+    // Same session/camera lets the server terminate the obsolete connection.
+    reconnectVideo(v);
+  }
+  return !v.paused&&v.readyState>=3&&now-w.changed<3000;
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)document.querySelectorAll('video').forEach(v=>{
+    if(v._watch)v._watch.changed=Date.now()-10000;
+  });
+});
+window.addEventListener('pagehide',()=>{
+  fetch('/api/keep?s='+SID+'&cams=',{keepalive:true}).catch(()=>{});
+});
+
+document.getElementById('q').addEventListener('input',renderRooms);
+document.getElementById('rooms').addEventListener('change',e=>selectRoom(e.target.value));
+
+document.getElementById('reload').addEventListener('click',async()=>{try{await loadRooms();const v=CUR||$('rooms').value;if(v)await selectRoom(v);}catch(e){notice('重新连接失败：'+e.message);}});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') soloClose(); });
+loadRooms().then(()=>{const last=read('lastRoom','');const v=ROOMS.some(r=>r.text===last)?last:$('rooms').value;if(v){$('rooms').value=v;selectRoom(v);}}).catch(e=>notice('加载教室失败：'+e.message));
+
+$('quality').value=read('quality','smooth')==='standard'?'standard':'smooth';
+$('quality').onchange=()=>{save('quality',$('quality').value);version++;disposeVideos();activeCams=[];poll().catch(e=>notice(e.message));};
+for(const id of ['building','floor','scope'])$(id).addEventListener('change',renderRooms);
+$('q').setAttribute('aria-label','搜索教室');
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&$('rooms').value)selectRoom($('rooms').value);});
+$('favorite').onclick=()=>{if(!CUR)return;favorites=favorites.includes(CUR)?favorites.filter(r=>r!==CUR):[...favorites,CUR];save('favorites',favorites);favoriteLabel();renderRooms();};
+$('camera').onchange=()=>{save('camera.'+CUR,$('camera').value);version++;disposeVideos();activeCams=[];poll().catch(e=>notice(e.message));};
+function theme(){const mode=$('theme').value;document.body.classList.toggle('light',mode==='light'||mode==='system'&&matchMedia('(prefers-color-scheme: light)').matches);save('theme',mode);}
+$('theme').value=['system','light','dark'].includes(read('theme','system'))?read('theme','system'):'system';$('theme').onchange=theme;
+matchMedia('(prefers-color-scheme: light)').addEventListener('change',theme);theme();
+function reconnectVideo(v){const u=new URL(v.src);u.searchParams.set('retry',Date.now());v.src=u;v._watch={time:0,changed:Date.now(),retry:0};v.load();v.play().catch(()=>{});}
+function reconnect(i){const v=$('v'+i);if(v)reconnectVideo(v);}
+function frameRate(v){if(!v?.getVideoPlaybackQuality)return 'FPS --';const n=performance.now(),f=v.getVideoPlaybackQuality().totalVideoFrames,old=v._fps;v._fps={n,f};return old?'FPS '+Math.max(0,Math.round((f-old.f)*1000/(n-old.n))):'FPS --';}
+let zoom=1,panX=0,panY=0,drag=null;
+function applyZoom(){if(!SOLO)return;const v=SOLO.video,w=$('soloWrap');panX=Math.max(-w.clientWidth*(zoom-1)/2,Math.min(w.clientWidth*(zoom-1)/2,panX));panY=Math.max(-w.clientHeight*(zoom-1)/2,Math.min(w.clientHeight*(zoom-1)/2,panY));v.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;$('zoomLabel').textContent=Math.round(zoom*100)+'%';}
+function zoomBy(d){zoom=Math.max(1,Math.min(4,zoom+d));applyZoom();}
+function resetZoom(){zoom=1;panX=panY=0;if(SOLO)SOLO.video.style.transform='';$('zoomLabel').textContent='100%';}
+$('soloWrap').addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY<0?.25:-.25);},{passive:false});
+$('soloWrap').addEventListener('pointerdown',e=>{if(zoom<=1)return;drag={x:e.clientX,y:e.clientY,px:panX,py:panY};$('soloWrap').setPointerCapture(e.pointerId);});
+$('soloWrap').addEventListener('pointermove',e=>{if(!drag)return;panX=drag.px+e.clientX-drag.x;panY=drag.py+e.clientY-drag.y;applyZoom();});
+for(const event of ['pointerup','pointercancel'])$('soloWrap').addEventListener(event,()=>drag=null);
+$('soloWrap').addEventListener('dblclick',resetZoom);
+async function nativeFullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await $('solo').requestFullscreen();}catch{notice('浏览器未允许全屏，可继续使用页面放大');}}
+$('diagnostics').onclick=async()=>{const info=JSON.stringify({app:'CHDview PC',room:CUR,cameras:activeCams.map(c=>c.name),theme:$('theme').value,browser:navigator.userAgent,players:[...document.querySelectorAll('video')].map(v=>({size:[v.videoWidth,v.videoHeight],ready:v.readyState,error:v.error?.code||null}))},null,2);try{await navigator.clipboard.writeText(info);notice('诊断信息已复制');}catch{notice(info);}};
+
+</script></body></html>

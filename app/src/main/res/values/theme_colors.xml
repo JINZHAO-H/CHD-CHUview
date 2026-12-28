@@ -1,0 +1,13 @@
+<resources>
+    <color name="app_canvas">#E4E4E4</color>
+    <color name="app_surface">#F2F2F2</color>
+    <color name="app_ink">#141414</color>
+    <color name="app_muted">#505050</color>
+    <color name="app_primary">#171717</color>
+    <color name="app_accent">#242424</color>
+    <color name="app_tint">#E0E0E0</color>
+    <color name="app_line">#B8B8B8</color>
+    <color name="app_sheet">#DEDEDE</color>
+    <color name="app_error">#A64135</color>
+    <color name="app_on_primary">#FFFFFF</color>
+</resources>

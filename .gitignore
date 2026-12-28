@@ -1,0 +1,20 @@
+.gradle/
+local.properties
+**/build/
+.idea/
+*.iml
+*.keystore
+*.jks
+keystore.properties
+
+# Windows / Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+dist/
+desktop-profile/
+*.log
+snaps/
+.env
+.env.*

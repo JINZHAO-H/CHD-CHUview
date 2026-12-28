@@ -1,0 +1,8 @@
+{
+  "versionCode": 14,
+  "versionName": "1.2.0",
+  "minSdk": 23,
+  "notes": "全新黑白通透玻璃界面：柔和灰阶光影、细边高光、黑白主按钮及图标操作；保留昼夜切换、平板布局、全屏快捷栏和教室合并修复。",
+  "downloadUrl": "https://github.com/JINZHAO-H/CHD-CHUview/releases/download/v1.2.0/CHDview-v1.2.0.apk",
+  "sha256": "655709c87d7ea141242c40e48a932838d624961ddb258545c661575f944ab362"
+}
